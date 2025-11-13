@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  jellyfin-tizen-builder:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: jellyfin-tizen:latest
+    container_name: jellyfin-tizen-builder
+    volumes:
+      # Mount the current directory to /app in the container
+      - .:/app
+      # Mount jellyfin-web dist directory (adjust path as needed)
+      # - /path/to/jellyfin-web/dist:/jellyfin-web
+      # Mount tizen-studio-data for certificates persistence
+      - tizen-data:/root/tizen-studio-data
+    network_mode: "host"
+    stdin_open: true
+    tty: true
+    working_dir: /app
+    command: /bin/bash
+
+volumes:
+  tizen-data:
+    driver: local

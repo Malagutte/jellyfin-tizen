@@ -10,12 +10,34 @@
 ## Build Process
 _Also look [Wiki](https://github.com/jellyfin/jellyfin-tizen/wiki)._
 
-### Prerequisites
+### Docker Build (Recommended)
+
+The easiest way to build Jellyfin for Tizen is using Docker. This method includes all necessary tools and dependencies.
+
+**See [DOCKER.md](DOCKER.md) for detailed Docker build instructions.**
+
+Quick start:
+```sh
+# Build the Docker image
+docker build -t jellyfin-tizen:latest .
+
+# Or use the helper script
+./build-docker.sh build-image
+
+# Start interactive shell
+./build-docker.sh shell
+```
+
+### Manual Build
+
+If you prefer to build without Docker, follow these steps:
+
+#### Prerequisites
 * Tizen Studio 4.6+ with IDE or Tizen Studio 4.6+ with CLI. See [Installing TV SDK](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html).
 * Git
 * Node.js 20+
 
-### Getting Started
+#### Getting Started
 
 1. Install prerequisites.
 2. Install Certificate Manager using Tizen Studio Package Manager. See [Installing Required Extensions](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html#Installing-Required-Extensions).
@@ -36,7 +58,7 @@ _Also look [Wiki](https://github.com/jellyfin/jellyfin-tizen/wiki)._
    git clone https://github.com/jellyfin/jellyfin-tizen.git
    ```
 
-### Build Jellyfin Web
+#### Build Jellyfin Web
 
 ```sh
 cd jellyfin-web
@@ -52,7 +74,7 @@ USE_SYSTEM_FONTS=1 npm run build:production
 
 If any changes are made to `jellyfin-web/`, the `jellyfin-web/dist/` directory will need to be rebuilt using the command above.
 
-### Prepare Interface
+#### Prepare Interface
 
 ```sh
 cd jellyfin-tizen
@@ -68,7 +90,7 @@ JELLYFIN_WEB_DIR=../jellyfin-web/dist npm ci --no-audit
 
 If any changes are made to `jellyfin-web/dist/`, the `jellyfin-tizen/www/` directory will need to be rebuilt using the command above.
 
-### Build WGT
+#### Build WGT
 
 > Make sure you select the appropriate Certificate Profile in Tizen Certificate Manager. This determines which devices you can install the widget on.
 
