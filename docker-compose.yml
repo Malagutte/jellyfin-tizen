@@ -10,16 +10,28 @@ services:
     volumes:
       # Mount the current directory to /app in the container
       - .:/app
-      # Mount jellyfin-web dist directory (adjust path as needed)
+      
+      # OPTIONAL: Mount pre-installed Tizen Studio (uncomment if you have it installed)
+      # - /path/to/your/tizen-studio:/tizen-studio
+      
+      # OPTIONAL: Mount jellyfin-web dist directory (uncomment and adjust path)
       # - /path/to/jellyfin-web/dist:/jellyfin-web
-      # Mount tizen-studio-data for certificates persistence
+      
+      # Persistent storage for Tizen certificates and configuration
       - tizen-data:/root/tizen-studio-data
+    
+    # Use host network for SDB connectivity with Samsung TV
     network_mode: "host"
+    
     stdin_open: true
     tty: true
     working_dir: /app
+    
+    # Default command - shows help
+    # Override with: docker-compose run jellyfin-tizen-builder bash
     command: /bin/bash
 
 volumes:
+  # Named volume for persistent Tizen data (certificates, etc.)
   tizen-data:
     driver: local

@@ -2,42 +2,88 @@
 
 This guide explains how to use Docker to build and deploy Jellyfin for Samsung Smart TVs (Tizen).
 
+## Important Note
+
+Due to licensing and download restrictions, the Tizen Studio CLI installer cannot be automatically downloaded in the Docker image. You have two options:
+
+1. **Download and install Tizen Studio inside the container** (Recommended for first-time users)
+2. **Mount pre-installed Tizen Studio from your host system** (For users who already have it installed)
+
 ## Prerequisites
 
 - Docker installed on your system
 - Docker Compose (optional, but recommended)
 - Samsung Smart TV with Developer Mode enabled
 - Network connectivity between your computer and TV
+- Tizen Studio CLI installer (download from [official site](https://developer.tizen.org/development/tizen-studio/download))
 
 ## Quick Start
 
-### Option 1: Using Docker Compose (Recommended)
+### Step 1: Build the Docker Image
 
-1. **Build the Docker image:**
-   ```bash
-   docker-compose build
-   ```
+```bash
+docker build -t jellyfin-tizen:latest .
+```
 
-2. **Start the container:**
-   ```bash
-   docker-compose run --rm jellyfin-tizen-builder
-   ```
+Or using Docker Compose:
+```bash
+docker-compose build
+```
 
-### Option 2: Using Docker directly
+### Step 2: Install Tizen Studio
 
-1. **Build the Docker image:**
-   ```bash
-   docker build -t jellyfin-tizen:latest .
-   ```
+You have two options:
 
-2. **Run the container:**
+#### Option A: Install Tizen Studio Inside Container (Recommended)
+
+1. **Download Tizen Studio CLI installer:**
+   - Go to https://developer.tizen.org/development/tizen-studio/download
+   - Download: `web-cli_Tizen_Studio_X.X_ubuntu-64.bin` (where X.X is version 4.6 or higher)
+
+2. **Start the container with the installer mounted:**
    ```bash
    docker run -it --rm \
      -v $(pwd):/app \
+     -v /path/to/downloaded/installer:/installer \
      -v tizen-data:/root/tizen-studio-data \
      --network host \
      jellyfin-tizen:latest
    ```
+
+3. **Inside the container, run the installation script:**
+   ```bash
+   install-tizen.sh /installer/web-cli_Tizen_Studio_X.X_ubuntu-64.bin
+   ```
+
+   This will:
+   - Install Tizen Studio to `/tizen-studio`
+   - Install required TV extensions and certificate manager
+   - Configure the environment
+
+#### Option B: Mount Existing Tizen Studio
+
+If you already have Tizen Studio installed on your host:
+
+```bash
+docker run -it --rm \
+  -v $(pwd):/app \
+  -v /path/to/your/tizen-studio:/tizen-studio \
+  -v tizen-data:/root/tizen-studio-data \
+  --network host \
+  jellyfin-tizen:latest
+```
+
+### Step 3: Using the Container
+
+Once Tizen Studio is available, you can use all tizen commands:
+
+```bash
+# Check Tizen CLI is working
+tizen version
+
+# Check SDB is working
+sdb version
+```
 
 ## Building Jellyfin for Tizen
 

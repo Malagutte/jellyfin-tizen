@@ -24,13 +24,16 @@ print_usage() {
     echo "Commands:"
     echo "  build-image     Build the Docker image"
     echo "  shell           Start an interactive shell in the container"
-    echo "  build-wgt       Build the WGT package (requires jellyfin-web)"
+    echo "  install-tizen   Install Tizen Studio in the container"
+    echo "  build-wgt       Build the WGT package (requires jellyfin-web and Tizen Studio)"
     echo "  connect-tv      Connect to Samsung TV via SDB"
     echo "  install-tv      Install WGT to Samsung TV"
     echo "  devices         List connected devices"
     echo "  help            Show this help message"
     echo ""
     echo "Environment Variables:"
+    echo "  TIZEN_INSTALLER   Path to Tizen Studio installer binary"
+    echo "  TIZEN_STUDIO_DIR  Path to pre-installed Tizen Studio directory (alternative to installer)"
     echo "  JELLYFIN_WEB_DIR  Path to jellyfin-web/dist directory"
     echo "  TV_IP             Samsung TV IP address"
     echo "  DEVICE_NAME       Device name from 'sdb devices'"
@@ -42,14 +45,55 @@ build_image() {
     echo -e "${GREEN}Docker image built successfully!${NC}"
 }
 
-start_shell() {
-    echo -e "${GREEN}Starting interactive shell...${NC}"
+install_tizen() {
+    if [ -z "$TIZEN_INSTALLER" ]; then
+        echo -e "${YELLOW}Please set TIZEN_INSTALLER environment variable to the path of Tizen Studio installer${NC}"
+        echo "Example: export TIZEN_INSTALLER=/path/to/web-cli_Tizen_Studio_X.X_ubuntu-64.bin"
+        echo ""
+        echo "Download from: https://developer.tizen.org/development/tizen-studio/download"
+        exit 1
+    fi
+
+    if [ ! -f "$TIZEN_INSTALLER" ]; then
+        echo -e "${RED}Error: Installer file not found at: $TIZEN_INSTALLER${NC}"
+        exit 1
+    fi
+
+    echo -e "${GREEN}Installing Tizen Studio in container...${NC}"
+    echo "This may take several minutes..."
+    
     docker run -it --rm \
         -v "$(pwd):/app" \
+        -v "$(dirname $TIZEN_INSTALLER):/installer" \
         -v tizen-data:/root/tizen-studio-data \
         --network host \
         "$IMAGE_NAME" \
-        /bin/bash
+        /usr/local/bin/install-tizen.sh "/installer/$(basename $TIZEN_INSTALLER)"
+    
+    echo -e "${GREEN}Tizen Studio installation complete!${NC}"
+}
+
+start_shell() {
+    echo -e "${GREEN}Starting interactive shell...${NC}"
+    
+    DOCKER_CMD="docker run -it --rm \
+        -v $(pwd):/app \
+        -v tizen-data:/root/tizen-studio-data \
+        --network host"
+    
+    # Add Tizen Studio mount if specified
+    if [ -n "$TIZEN_STUDIO_DIR" ]; then
+        DOCKER_CMD="$DOCKER_CMD -v $TIZEN_STUDIO_DIR:/tizen-studio"
+        echo -e "${GREEN}Mounting Tizen Studio from: $TIZEN_STUDIO_DIR${NC}"
+    fi
+    
+    # Add Jellyfin Web mount if specified
+    if [ -n "$JELLYFIN_WEB_DIR" ]; then
+        DOCKER_CMD="$DOCKER_CMD -v $JELLYFIN_WEB_DIR:/jellyfin-web"
+        echo -e "${GREEN}Mounting Jellyfin Web from: $JELLYFIN_WEB_DIR${NC}"
+    fi
+    
+    eval "$DOCKER_CMD $IMAGE_NAME /bin/bash"
 }
 
 build_wgt() {
@@ -66,20 +110,28 @@ build_wgt() {
     fi
 
     echo -e "${GREEN}Building WGT package...${NC}"
-    docker run -it --rm \
-        -v "$(pwd):/app" \
-        -v "$JELLYFIN_WEB_DIR:/jellyfin-web" \
+    
+    DOCKER_CMD="docker run -it --rm \
+        -v $(pwd):/app \
+        -v $JELLYFIN_WEB_DIR:/jellyfin-web \
         -v tizen-data:/root/tizen-studio-data \
-        --network host \
-        "$IMAGE_NAME" \
-        /bin/bash -c "JELLYFIN_WEB_DIR=/jellyfin-web npm ci --no-audit && \
+        --network host"
+    
+    # Add Tizen Studio mount if specified
+    if [ -n "$TIZEN_STUDIO_DIR" ]; then
+        DOCKER_CMD="$DOCKER_CMD -v $TIZEN_STUDIO_DIR:/tizen-studio"
+    fi
+    
+    eval "$DOCKER_CMD $IMAGE_NAME \
+        /bin/bash -c \"JELLYFIN_WEB_DIR=/jellyfin-web npm ci --no-audit && \
                       tizen build-web -e '.*' -e gulpfile.babel.js -e README.md -e 'node_modules/*' -e 'package*.json' -e 'yarn.lock' && \
-                      tizen package -t wgt -o . -- .buildResult"
+                      tizen package -t wgt -o . -- .buildResult\""
     
     if [ -f "Jellyfin.wgt" ]; then
         echo -e "${GREEN}WGT package built successfully: Jellyfin.wgt${NC}"
     else
         echo -e "${RED}Error: WGT package was not created${NC}"
+        echo "Make sure Tizen Studio is installed or mounted"
         exit 1
     fi
 }
@@ -144,6 +196,9 @@ list_devices() {
 case "${1:-help}" in
     build-image)
         build_image
+        ;;
+    install-tizen)
+        install_tizen
         ;;
     shell)
         start_shell
